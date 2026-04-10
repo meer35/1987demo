@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>1987: 민주주의 바통 터치</title>
+    <style>
+        :root {
+            --neon-green: #adff2f;
+            --dark-bg: #121212;
+            --baton-color: #ff4757;
+        }
+
+        body {
+            margin: 0; background-color: var(--dark-bg); color: white;
+            font-family: 'Pretendard', sans-serif; height: 100vh; overflow: hidden;
+            display: flex; flex-direction: column; align-items: center;
+        }
+
+        #bg-citizens {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: url('citizens_1987.jpg'); background-size: cover;
+            background-position: center; opacity: 0.15; z-index: -1;
+        }
+
+        #newspaper-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9); z-index: 100; display: flex;
+            flex-direction: column; justify-content: center; align-items: center;
+            cursor: pointer; transition: 0.8s;
+        }
+
+        #track {
+            width: 100%; height: 450px; position: relative;
+            margin-top: 30px; overflow: hidden;
+            border-bottom: 8px solid #333;
+        }
+
+        .runner {
+            position: absolute; bottom: 40px; width: 220px;
+            display: flex; flex-direction: column; align-items: center;
+            transition: all 1.2s ease-in-out; /* 이동 속도 조절 */
+        }
+
+        .face {
+            width: 150px; height: 150px;
+            border-radius: 50%; border: 5px solid var(--neon-green);
+            background-size: cover; background-position: center;
+            background-color: #333; box-shadow: 0 0 25px rgba(173, 255, 47, 0.4);
+        }
+
+        .body-shape {
+            width: 80px; height: 110px; background-color: #eee;
+            clip-path: polygon(10% 0%, 90% 0%, 100% 100%, 0% 100%);
+            margin-top: -5px; position: relative;
+        }
+
+        .baton {
+            width: 12px; height: 50px; background-color: var(--baton-color);
+            position: absolute; right: -15px; top: 40px;
+            transform: rotate(20deg); display: none;
+            box-shadow: 0 0 10px var(--baton-color);
+        }
+
+        /* 학생 소감 말풍선 */
+        #student-comment {
+            display: none; position: absolute; top: -80px;
+            background: white; color: black; padding: 10px 15px;
+            border-radius: 15px; width: 200px; font-weight: bold;
+            text-align: center; box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        #student-comment::after {
+            content: ''; position: absolute; bottom: -10px; left: 50%;
+            border-width: 10px 10px 0; border-style: solid; border-color: white transparent;
+            margin-left: -10px;
+        }
+
+        #message-box {
+            width: 85%; max-width: 800px; min-height: 120px;
+            background: rgba(255, 255, 255, 0.1);
+            border-left: 6px solid var(--neon-green);
+            padding: 20px; margin-top: 20px;
+            font-size: 1.3rem; line-height: 1.6;
+        }
+
+        /* 입력 UI 공간 */
+        #input-area {
+            display: none; margin-top: 15px; text-align: center;
+            background: rgba(0,0,0,0.5); padding: 15px; border-radius: 15px;
+        }
+        input[type="text"] {
+            padding: 10px; border-radius: 5px; border: none; width: 250px;
+        }
+        .btn {
+            padding: 10px 20px; border-radius: 5px; border: none;
+            font-weight: bold; cursor: pointer; margin: 5px;
+        }
+        .btn-green { background: var(--neon-green); color: black; }
+    </style>
+</head>
+<body>
+
+    <div id="bg-citizens"></div>
+
+    <div id="newspaper-overlay" onclick="startRun()">
+        <img src="news_article.jpg" style="width: 80%; max-width: 400px; border: 5px solid white;">
+        <h1 style="color: var(--neon-green);">1987: 진실의 바통 터치</h1>
+        <p>화면을 클릭하여 레이스를 시작하세요</p>
+    </div>
+
+    <div id="track">
+        <div id="runnerA" class="runner" style="left: -400px;">
+            <div id="bubbleA" id="student-comment"></div>
+            <div class="face"></div>
+            <div class="body-shape"><div class="baton"></div></div>
+            <p class="name-tag" style="font-weight: bold; color: var(--neon-green); margin-top:10px;"></p>
+        </div>
+        <div id="runnerB" class="runner" style="left: -400px;">
+            <div id="bubbleB" id="student-comment"></div>
+            <div class="face"></div>
+            <div class="body-shape"><div class="baton"></div></div>
+            <p class="name-tag" style="font-weight: bold; color: var(--neon-green); margin-top:10px;"></p>
+        </div>
+    </div>
+
+    <div id="message-box">6월 민주항쟁의 역사가 시작됩니다.</div>
+
+    <div id="input-area">
+        <label for="file-input" class="btn btn-green">1. 사진 올리기</label>
+        <input type="file" id="file-input" style="display: none;" accept="image/*">
+        <input type="text" id="feeling-input" placeholder="바통을 받은 소감을 한 줄로 적어보세요">
+        <button class="btn btn-green" onclick="submitFeeling()">2. 소감 남기기</button>
+    </div>
+
+    <script>
+        const runnersData = [
+            { name: "윤상삼 기자", img: "yoon.png", msg: "박종철 열사의 고문치사 정황을 '물고문 도중 질식사'로 보도해 은폐를 막았습니다." },
+            { name: "오연상 의사", img: "oh.png", msg: "사건 현장에서 목격한 고문의 증거를 세상에 처음 증언했습니다." },
+            { name: "황적준 부검의", img: "hwang.png", msg: "경찰의 회유에 굴하지 않고 고문의 흔적을 정직하게 기록했습니다." },
+            { name: "박정기 (아버지)", img: "park_father.png", msg: "아들의 죽음 앞에 무너지지 않고 민주주의 투사로 거듭나셨습니다." },
+            { name: "이부영 운동가", img: "lee_by.png", msg: "감옥 안에서 진실을 기록한 비밀 서신을 작성했습니다." },
+            { name: "김정남 운동가", img: "kim_jn.png", msg: "비밀 서신을 전달받아 세상에 진실을 알릴 폭로를 설계했습니다." },
+            { name: "김수환 추기경", img: "kim_sh.png", msg: "'나를 밟고 가라'며 시민과 학생들을 끝까지 지켜주셨습니다." },
+            { name: "이한열 열사", img: "lee_hy.png", msg: "항쟁의 중심에서 민주주의를 외치다 쓰러진 6월의 불꽃입니다." },
+            { name: "학생 (나)", img: "", msg: "이제 이 바통은 당신의 것입니다. 어떤 나라를 만들고 싶나요?", isStudent: true }
+        ];
+
+        let currentIndex = 0;
+        let isRunnerAActive = true;
+        const msgBox = document.getElementById('message-box');
+
+        function startRun() {
+            document.getElementById('newspaper-overlay').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('newspaper-overlay').style.display = 'none';
+                spawnFirstRunner();
+            }, 800);
+        }
+
+        function spawnFirstRunner() {
+            const runner = document.getElementById('runnerA');
+            updateRunnerContent(runner, runnersData[0]);
+            runner.style.left = "40%";
+            runner.querySelector('.baton').style.display = "block";
+            msgBox.innerHTML = `<strong>${runnersData[0].name}</strong>: ${runnersData[0].msg}`;
+        }
+
+        document.getElementById('track').addEventListener('click', () => {
+            if (currentIndex >= runnersData.length - 1) return;
+            
+            currentIndex++;
+            const currentRunner = isRunnerAActive ? document.getElementById('runnerA') : document.getElementById('runnerB');
+            const nextRunner = isRunnerAActive ? document.getElementById('runnerB') : document.getElementById('runnerA');
+            const data = runnersData[currentIndex];
+
+            currentRunner.style.left = "60%";
+            updateRunnerContent(nextRunner, data);
+            nextRunner.style.left = "45%";
+
+            // 텍스트 속도를 늦추기 위해 1.5초 뒤에 메시지 출력
+            setTimeout(() => {
+                currentRunner.querySelector('.baton').style.display = "none";
+                nextRunner.querySelector('.baton').style.display = "block";
+                msgBox.innerHTML = `<strong>${data.name}</strong>: ${data.msg}`;
+
+                setTimeout(() => {
+                    currentRunner.style.left = "130%";
+                    if(data.isStudent) document.getElementById('input-area').style.display = "block";
+                }, 800);
+                
+                isRunnerAActive = !isRunnerAActive;
+            }, 1500);
+        });
+
+        function updateRunnerContent(element, data) {
+            element.style.transition = "none";
+            element.style.left = "-400px";
+            element.querySelector('.face').style.backgroundImage = data.img ? `url('${data.img}')` : "none";
+            element.querySelector('.face').style.backgroundColor = data.img ? "transparent" : "#333";
+            element.querySelector('.name-tag').innerText = data.name;
+            element.querySelector('.baton').style.display = "none";
+            setTimeout(() => { element.style.transition = "all 1.2s ease-in-out"; }, 50);
+        }
+
+        document.getElementById('file-input').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const activeRunner = isRunnerAActive ? document.getElementById('runnerA') : document.getElementById('runnerB');
+                    activeRunner.querySelector('.face').style.backgroundImage = `url('${event.target.result}')`;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function submitFeeling() {
+            const feeling = document.getElementById('feeling-input').value;
+            const activeRunner = isRunnerAActive ? document.getElementById('runnerA') : document.getElementById('runnerB');
+            const bubble = activeRunner.querySelector('div[id^="bubble"]');
+            
+            if(feeling) {
+                bubble.innerText = feeling;
+                bubble.style.display = "block";
+                document.getElementById('input-area').style.display = "none";
+                msgBox.innerHTML = "<strong>민주주의의 완주</strong>: 이제 여러분이 써내려갈 새로운 역사를 응원합니다.";
+            } else {
+                alert("소감을 입력해 주세요!");
+            }
+        }
+    </script>
+</body>
+</html>
